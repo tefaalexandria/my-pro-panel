@@ -265,14 +265,34 @@ jobs:
              "name": "01_home"
             },
             {
-             "op": "walk",
-             "max": 2,
-             "name": "02_walk"
+             "op": "tap",
+             "labels": [
+              "\u0628\u0639\u062f\u064a\u0646"
+             ],
+             "name": "02_skip_usage"
             },
             {
-             "op": "back",
-             "n": 1,
-             "name": "03_back"
+             "op": "tap",
+             "labels": [
+              "\u0628\u0639\u062f\u064a\u0646"
+             ],
+             "name": "03_skip_location"
+            },
+            {
+             "op": "tap",
+             "labels": [
+              "\u0628\u0639\u062f\u064a\u0646"
+             ],
+             "name": "04_skip_more"
+            },
+            {
+             "op": "shot",
+             "name": "05_dashboard"
+            },
+            {
+             "op": "walk",
+             "max": 2,
+             "name": "06_walk"
             }
            ]
           }
