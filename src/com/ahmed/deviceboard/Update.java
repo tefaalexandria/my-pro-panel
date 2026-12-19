@@ -8,20 +8,18 @@ import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.security.MessageDigest;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
- * The only place this app touches the network for updates: one file on his Drive, read only when he presses the
- * button, then one download. Nothing runs on launch, nothing repeats, nothing is sent. Same shape as the QuickBooks
- * viewer, its own version file.
+ * The only place this app touches the network for updates: the latest GitHub release of this app, read only when he
+ * presses the button, then one download whose bytes are checked against the release's sha256. Nothing runs on
+ * launch, nothing repeats, nothing is sent.
  */
 public class Update {
 
-    /** Direct download URL of this app's version file on his Drive. Filled once the update channel creates it. */
-    public static final String ENDPOINT = "https://drive.google.com/uc?export=download&id=10FLL8oHHPkgQ3ozdjcTTqe_92FoXy92R";
+    /** The published releases of this app on GitHub. */
+    public static final String ENDPOINT = "https://api.github.com/repos/tefaalexandria/my-pro-panel/releases/latest";
+    public static final String RELEASES_PAGE = "https://github.com/tefaalexandria/my-pro-panel/releases/latest";
 
     public static boolean configured() {
         return ENDPOINT.startsWith("http") && !ENDPOINT.contains("PLACEHOLDER");
@@ -41,7 +39,7 @@ public class Update {
         Result(int state, Info info) { this.state = state; this.info = info; }
     }
 
-    /** {"version":"1.1","versionCode":2,"url":"https://...","sha256":"..."} */
+    /** A GitHub release: {"tag_name":"v1.9.6","assets":[{"name":"...apk","browser_download_url":"...","digest":"sha256:..."}]} */
     /** is there a network at all: the check must never be the reason the app feels stuck */
     public static boolean online(android.content.Context c) {
         try {
@@ -69,10 +67,24 @@ public class Update {
         Info i = new Info();
         try {
             JSONObject o = new JSONObject(text);
-            i.version = pick(o, "version", "versionName", "version_name", "latest").trim();
-            i.code = o.optInt("versionCode", 0);
-            i.url = pick(o, "url", "apk", "download_url", "downloadUrl").trim();
-            i.sha256 = pick(o, "sha256", "sha", "hash").trim().toLowerCase();
+            String tag = o.optString("tag_name", "").trim();
+            if (tag.startsWith("v") || tag.startsWith("V")) tag = tag.substring(1);
+            i.version = tag;
+            org.json.JSONArray assets = o.optJSONArray("assets");
+            if (assets != null) {
+                for (int a = 0; a < assets.length(); a++) {
+                    JSONObject asset = assets.optJSONObject(a);
+                    if (asset == null) continue;
+                    String name = asset.optString("name", "");
+                    if (name.toLowerCase().endsWith(".apk")) {
+                        i.url = asset.optString("browser_download_url", "").trim();
+                        String digest = asset.optString("digest", "").trim();
+                        if (digest.toLowerCase().startsWith("sha256:")) digest = digest.substring(7);
+                        i.sha256 = digest.trim().toLowerCase();
+                        break;
+                    }
+                }
+            }
         } catch (Throwable ignore) {
         }
         return i;
@@ -134,41 +146,18 @@ public class Update {
 
     /** Streams the APK to dest. A failure leaves nothing behind; only a real zip with the expected hash is kept. */
     public static File download(String url, File dest, Progress progress) {
-        if (url == null || url.isEmpty()) return null;
-        String target = url;
-        for (int attempt = 0; attempt < 3; attempt++) {
-            if (!fetch(target, dest, progress)) { dest.delete(); return null; }
-            if (isZip(dest)) return dest;
-            String html = "";
-            try { html = readHead(dest, 200000); } catch (Throwable ignore) { }
-            dest.delete();
-            String next = confirmUrl(target, html);
-            if (next == null) {
-                next = target.contains("confirm=") ? null
-                        : target + (target.contains("?") ? "&" : "?") + "confirm=t";
-            }
-            if (next == null || next.equals(target)) return null;
-            target = next;
-        }
-        return null;
+        return download(url, dest, "", progress);
     }
 
-    /** The form the Drive interstitial prints, turned into the request that returns the bytes. */
-    public static String confirmUrl(String base, String html) {
-        if (html == null || html.isEmpty()) return null;
-        String action = null;
-        Matcher m = Pattern.compile("<form[^>]*action=\"([^\"]+)\"", Pattern.CASE_INSENSITIVE).matcher(html);
-        if (m.find()) action = m.group(1).replace("&amp;", "&");
-        Matcher f = Pattern.compile("<input[^>]*type=\"hidden\"[^>]*name=\"([^\"]+)\"[^>]*value=\"([^\"]*)\"",
-                Pattern.CASE_INSENSITIVE).matcher(html);
-        StringBuilder q = new StringBuilder();
-        while (f.find()) {
-            if (q.length() > 0) q.append('&');
-            q.append(f.group(1)).append('=').append(URLEncoder.encode(f.group(2).replace("&amp;", "&")));
+    public static File download(String url, File dest, String expectedSha256, Progress progress) {
+        if (url == null || url.isEmpty()) return null;
+        if (!fetch(url, dest, progress)) { dest.delete(); return null; }
+        if (!isZip(dest)) { dest.delete(); return null; }
+        if (expectedSha256 != null && expectedSha256.length() > 0) {
+            String want = expectedSha256.trim().toLowerCase();
+            if (!want.equals(sha256(dest))) { dest.delete(); return null; }
         }
-        if (q.length() == 0) return null;
-        String root = action != null ? action : base.split("\\?")[0];
-        return root + (root.contains("?") ? "&" : "?") + q;
+        return dest;
     }
 
     /** A real APK is a zip: it starts with PK and ends with an end-of-central-directory record. */
@@ -210,15 +199,6 @@ public class Update {
         } catch (Throwable e) {
             return "";
         }
-    }
-
-    private static String readHead(File f, int max) throws Exception {
-        InputStream in = new java.io.FileInputStream(f);
-        try {
-            byte[] buf = new byte[Math.min(max, (int) Math.min(f.length(), max))];
-            int n = in.read(buf);
-            return n <= 0 ? "" : new String(buf, 0, n, "UTF-8");
-        } finally { in.close(); }
     }
 
     private static boolean fetch(String url, File dest, Progress progress) {
@@ -273,6 +253,8 @@ public class Update {
             c.setInstanceFollowRedirects(true);
             c.setRequestMethod("GET");
             c.setRequestProperty("Cache-Control", "no-cache");
+            c.setRequestProperty("User-Agent", "DEVICEBOARD-Android");
+            c.setRequestProperty("Accept", "application/vnd.github+json");
             if (c.getResponseCode() < 200 || c.getResponseCode() > 299) return "";
             InputStream in = c.getInputStream();
             try {

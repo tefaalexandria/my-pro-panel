@@ -103,7 +103,7 @@ public class UpdateBar {
                 File[] old = dir.listFiles();
                 if (old != null) for (File f : old) if (f.getName().endsWith(".apk")) f.delete();
                 String name = "deviceboard-" + (i.version.isEmpty() ? "update" : i.version) + ".apk";
-                final File out = Update.download(i.url, new File(dir, name), new Update.Progress() {
+                final File out = Update.download(i.url, new File(dir, name), i.sha256, new Update.Progress() {
                     @Override public void onProgress(final int p) {
                         a.runOnUiThread(new Runnable() {
                             @Override public void run() {

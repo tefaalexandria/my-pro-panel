@@ -215,7 +215,7 @@ public class SettingsActivity extends Activity implements SettingsView.Listener 
                 File[] old = dir.listFiles();
                 if (old != null) for (File f : old) if (f.getName().endsWith(".apk")) f.delete();
                 String name = "deviceboard-" + (info.version.isEmpty() ? "update" : info.version) + ".apk";
-                final File out = Update.download(info.url, new File(dir, name), new Update.Progress() {
+                final File out = Update.download(info.url, new File(dir, name), info.sha256, new Update.Progress() {
                     @Override public void onProgress(final int pct) {
                         runOnUiThread(new Runnable() {
                             @Override public void run() { setUpdate(3, "بنزّل التحديث… " + pct + "%"); }
