@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wroot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:padding="10dp"
+    android:background="#08080A">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="46"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl">
+
+        <ImageView android:id="@+id/wc0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="8dp" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/wc1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="8dp" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/wc2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" android:scaleType="fitXY" android:contentDescription="@null" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="54"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl">
+
+        <ImageView android:id="@+id/wc3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="8dp" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/wc4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="8dp" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/wc5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="22" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="8dp" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/wc6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" android:scaleType="fitXY" android:contentDescription="@null" />
+    </LinearLayout>
+</LinearLayout>
