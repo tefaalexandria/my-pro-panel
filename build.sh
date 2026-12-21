@@ -7,8 +7,8 @@ SDK=$HOME/android-sdk
 BT=$SDK/build-tools/34.0.0
 PLAT=$SDK/platforms/android-34/android.jar
 export PATH=$HOME/jdk/bin:$PATH
-VER_NAME=1.9.6
-VER_CODE=16
+VER_NAME=1.9.7
+VER_CODE=17
 
 rm -rf out/gen out/classes out/dex out/flat.zip out/base.apk
 mkdir -p out/gen out/classes out/dex

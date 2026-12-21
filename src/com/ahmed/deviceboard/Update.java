@@ -30,6 +30,8 @@ public class Update {
         public int code = 0;
         public String url = "";
         public String sha256 = "";
+        /** the release's own <apk>.sha256 file, read when the API does not carry a digest */
+        public String sidecar = "";
     }
 
     public static class Result {
@@ -76,18 +78,29 @@ public class Update {
                     JSONObject asset = assets.optJSONObject(a);
                     if (asset == null) continue;
                     String name = asset.optString("name", "");
-                    if (name.toLowerCase().endsWith(".apk")) {
-                        i.url = asset.optString("browser_download_url", "").trim();
-                        String digest = asset.optString("digest", "").trim();
-                        if (digest.toLowerCase().startsWith("sha256:")) digest = digest.substring(7);
-                        i.sha256 = digest.trim().toLowerCase();
-                        break;
+                    String lower = name.toLowerCase();
+                    if (lower.endsWith(".apk.sha256") || lower.equals("sha256.txt")) {
+                        i.sidecar = asset.optString("browser_download_url", "").trim();
+                        continue;
                     }
+                    if (!lower.endsWith(".apk") || i.url.length() > 0) continue;
+                    i.url = asset.optString("browser_download_url", "").trim();
+                    String digest = asset.optString("digest", "").trim();
+                    if (digest.toLowerCase().startsWith("sha256:")) digest = digest.substring(7);
+                    i.sha256 = digest.trim().toLowerCase();
                 }
             }
         } catch (Throwable ignore) {
         }
         return i;
+    }
+
+    /** The first 64-character hex run in a published checksum file. */
+    public static String shaFromText(String text) {
+        if (text == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\\b[0-9a-fA-F]{64}\\b").matcher(text);
+        return m.find() ? m.group().toLowerCase() : "";
     }
 
     private static String pick(JSONObject o, String... keys) {
@@ -103,6 +116,11 @@ public class Update {
             String text = get(ENDPOINT);
             Info i = parse(text);
             if (i.version.isEmpty() && i.code <= 0) return new Result(Result.UNREACHABLE, null);
+            // The API's digest is the first source; when it is missing the release still publishes the hash as a file.
+            if (i.sha256.length() == 0 && i.sidecar.length() > 0) {
+                String s = shaFromText(get(i.sidecar));
+                if (s.length() == 64) i.sha256 = s;
+            }
             if (isNewer(i.version, i.code, installedVersion, installedCode)) return new Result(Result.NEWER, i);
             return new Result(Result.LATEST, i);
         } catch (Throwable e) {
